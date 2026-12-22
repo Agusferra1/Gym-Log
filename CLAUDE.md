@@ -32,11 +32,11 @@ Agus tiene **más de 2 meses de entrenamientos registrados** en el navegador de 
 - `app.js` — interfaz y lógica de pantalla.
 - `pruebas/probar-migracion.js` — `node pruebas/probar-migracion.js export.json` prueba la migración con una exportación real. **Nunca subas exportaciones reales al repo (es público).**
 - `manifest.json` — PWA instalable.
-- `sw.js` — service worker **cache-first**, cache llamado `gymlog-v6`.
+- `sw.js` — service worker **cache-first**, cache llamado `gymlog-v7`.
 - `icon-192.png`, `icon-512.png`
 - `README.md` (no se usa)
 
-**⚠️ Service worker:** como es cache-first, **cada vez que subas cambios tenés que subir el número de versión del cache en `sw.js`** (`gymlog-v6` → `gymlog-v7`, etc.) y agregar a `ASSETS` cualquier archivo nuevo. Si no, el celu sigue mostrando la versión vieja. Avisale a Agus que después de cada actualización cierre la app y la vuelva a abrir.
+**⚠️ Service worker:** como es cache-first, **cada vez que subas cambios tenés que subir el número de versión del cache en `sw.js`** (`gymlog-v7` → `gymlog-v8`, etc.) y agregar a `ASSETS` cualquier archivo nuevo. Si no, el celu sigue mostrando la versión vieja. Avisale a Agus que después de cada actualización cierre la app y la vuelva a abrir.
 
 **Almacenamiento:** `localStorage`, clave `gymlog.v5`. Formato:
 
@@ -70,7 +70,7 @@ Agus tiene **más de 2 meses de entrenamientos registrados** en el navegador de 
 - Exportar: "Enviar mis datos" (menú de compartir de Android), "Descargar archivo" y "Copiar como texto". El archivo es `.txt` porque Android no deja compartir `.json`. **El celu tiene límite para copiar texto largo**: preferir siempre el archivo.
 - Historial de Agus corregido con sus notas: ciclo 4 día 1 el remo fue en máquina (`a2.lowrow`); ciclo 5 día 1 en vez de goblet hizo extensión de piernas (`a3.legext`).
 
-**Lógica de sugerencia actual:** compara la serie N de un ejercicio con la serie N del mismo día en el ciclo anterior:
+**Lógica de sugerencia actual:** compara la serie N con la serie N de la última vez que se hizo ese mismo ejercicio (si está en dos días, comparten historial con el campo `h` de `rutina.js`):
 - reps ≥ tope del rango → "Subí 2,5 kg"
 - reps dentro del rango → "Mantené el peso, sumá reps"
 - reps debajo del rango → "Mantené, recuperá el rango"
@@ -92,34 +92,20 @@ Ejercicios con `t: 1` son por tiempo (segundos) y no tienen peso.
 
 ---
 
-## 3. La rutina actual (full body 3 días)
+## 3. La rutina actual (full body 3 días, desde el ciclo 14 día 2 · dic 2026)
 
-| ID | Ejercicio | Series × reps | eq |
-|---|---|---|---|
-| **DÍA 1** | | | |
-| a1 | Press banca con barra | 3 × 8-10 | side |
-| a2 | Remo con mancuerna un brazo | 3 × 10-12 | db |
-| a3 | Sentadilla goblet | 3 × 10-12 | db |
-| a4 | Press militar mancuernas | 3 × 10-12 | db |
-| a5 | Extensión tríceps en polea | 3 × 12-15 | stack |
-| a6 | Curl bíceps con barra | 3 × 10-12 | side |
-| a7 | Plancha frontal | 3 × 45 s | bw (tiempo) |
-| **DÍA 2** | | | |
-| b1 | Peso muerto rumano (RDL) | 3 × 10-12 | side |
-| b2 | Jalón al pecho | 3 × 10-12 | stack |
-| b3 | Press inclinado mancuernas | 3 × 10-12 | db |
-| b4 | Prensa de piernas | 3 × 12-15 | side |
-| b5 | Elevaciones laterales | 3 × 12-15 | db |
-| b6 | Curl martillo | 3 × 10-12 | db |
-| b7 | Elevación de piernas colgado | 3 × 10-15 | bw |
-| **DÍA 3** | | | |
-| c1 | Sentadilla libre | 3 × 8-10 | side |
-| c2 | Remo en polea baja | 3 × 10-12 | stack |
-| c3 | Fondos en paralelas | 3 × 8-12 | bw |
-| c4 | Curl femoral acostado | 3 × 12-15 | stack |
-| c5 | Face pull con cuerda | 3 × 15-20 | stack |
-| c6 | Curl concentrado | 3 × 10-12 | db |
-| c7 | Rueda abdominal | 3 × 10-15 | bw |
+Todo a 3 series. El ID es el **lugar** en el día; `def` en `rutina.js` dice qué variante es hoy la de la rutina. El ejercicio base (`a3` goblet, `a5` tríceps en polea, `a6` curl con barra, `b5` laterales con mancuerna, `c2` remo en polea angosto, `c6` curl concentrado) queda para el historial. `nuevo:1` = sumado después (no aparece en sesiones ya cerradas).
+
+| DÍA 1 · Press banca | DÍA 2 · Peso muerto rumano | DÍA 3 · Sentadilla |
+|---|---|---|
+| a1 Press banca con barra 8-10 | b1 Peso muerto rumano 10-12 | c1 Sentadilla libre 8-10 |
+| a2 Remo mancuerna 10-12 (Agus tiene fijo Low Row) | b2 Jalón al pecho 10-12 | c2.ancho Remo polea agarre ancho 10-12 |
+| a3.legext Extensión de piernas 10-12 | b3 Press inclinado mancuernas 10-12 | c3 Fondos en paralelas 8-12 |
+| a8 Gemelos de pie 12-15 | b4 Prensa 12-15 | c8 Aperturas peck deck 12-15 |
+| a4 Press militar mancuernas 10-12 | b5.polea Laterales en polea 12-15 | c4 Curl femoral acostado 12-15 |
+| a5.overpolea Tríceps sobre la cabeza 12-15 | b6 Curl martillo 10-12 | c5 Face pull 15-20 |
+| a6.laterales Laterales en polea 12-15 | b8 Tríceps en polea 12-15 (historial de `a5`) | c6.scott Curl Scott 10-12 |
+| a7 Plancha 45 s | b7 Elevación de piernas 10-15 | c7 Rueda abdominal 10-15 |
 
 **Decisiones ya tomadas (no reabrir sin que él lo pida):**
 - 3 días por semana (nunca pudo sostener 5). Full body, no PPL: más frecuencia por músculo, mejor para definición.
@@ -185,7 +171,7 @@ Ejercicios con `t: 1` son por tiempo (segundos) y no tienen peso.
 **1.2 Ver peso por serie del ciclo anterior**
 - Botón opcional "Ver ciclo anterior" en cada ejercicio que muestre, al lado de cada serie actual, el peso y reps de **esa misma serie** en el ciclo anterior. Los datos ya existen.
 
-**1.3 Renombrar los días y etiquetar patrones**
+**1.3 Renombrar los días (HECHO) y etiquetar patrones (falta)**
 - Hoy dice "énfasis empuje" y el día tiene ejercicios de tirón, lo que confunde. En full body es correcto que cada día mezcle patrones; el problema es la etiqueta.
 - Nombrá cada día por su **ejercicio principal**: "DÍA 1 · Press banca", "DÍA 2 · Peso muerto rumano", "DÍA 3 · Sentadilla". Subtítulo: "Full body".
 - Cada ejercicio lleva una etiqueta chica de patrón: **Empuje / Tirón / Pierna / Core**.
