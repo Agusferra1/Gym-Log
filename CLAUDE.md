@@ -32,11 +32,11 @@ Agus tiene **más de 2 meses de entrenamientos registrados** en el navegador de 
 - `app.js` — interfaz y lógica de pantalla.
 - `pruebas/probar-migracion.js` — `node pruebas/probar-migracion.js export.json` prueba la migración con una exportación real. **Nunca subas exportaciones reales al repo (es público).**
 - `manifest.json` — PWA instalable.
-- `sw.js` — service worker **cache-first**, cache llamado `gymlog-v7`.
+- `sw.js` — service worker **cache-first**, cache llamado `gymlog-v8`.
 - `icon-192.png`, `icon-512.png`
 - `README.md` (no se usa)
 
-**⚠️ Service worker:** como es cache-first, **cada vez que subas cambios tenés que subir el número de versión del cache en `sw.js`** (`gymlog-v7` → `gymlog-v8`, etc.) y agregar a `ASSETS` cualquier archivo nuevo. Si no, el celu sigue mostrando la versión vieja. Avisale a Agus que después de cada actualización cierre la app y la vuelva a abrir.
+**⚠️ Service worker:** como es cache-first, **cada vez que subas cambios tenés que subir el número de versión del cache en `sw.js`** (`gymlog-v8` → `gymlog-v9`, etc.) y agregar a `ASSETS` cualquier archivo nuevo. Si no, el celu sigue mostrando la versión vieja. Avisale a Agus que después de cada actualización cierre la app y la vuelva a abrir.
 
 **Almacenamiento:** `localStorage`, clave `gymlog.v5`. Formato:
 
@@ -94,7 +94,7 @@ Ejercicios con `t: 1` son por tiempo (segundos) y no tienen peso.
 
 ## 3. La rutina actual (full body 3 días, desde el ciclo 14 día 2 · dic 2026)
 
-Todo a 3 series. El ID es el **lugar** en el día; `def` en `rutina.js` dice qué variante es hoy la de la rutina. El ejercicio base (`a3` goblet, `a5` tríceps en polea, `a6` curl con barra, `b5` laterales con mancuerna, `c2` remo en polea angosto, `c6` curl concentrado) queda para el historial. `nuevo:1` = sumado después (no aparece en sesiones ya cerradas).
+Todo a 3 series. El ID es el **lugar** en el día; `def` en `rutina.js` dice qué variante es hoy la de la rutina. El ejercicio base (`a3` goblet, `a6` curl con barra, `b5` laterales con mancuerna, `c2` remo en polea angosto, `c6` curl concentrado) queda para el historial. `nuevo:1` = sumado después (no aparece en sesiones ya cerradas).
 
 | DÍA 1 · Press banca | DÍA 2 · Peso muerto rumano | DÍA 3 · Sentadilla |
 |---|---|---|
@@ -103,8 +103,8 @@ Todo a 3 series. El ID es el **lugar** en el día; `def` en `rutina.js` dice qu�
 | a3.legext Extensión de piernas 10-12 | b3 Press inclinado mancuernas 10-12 | c3 Fondos en paralelas 8-12 |
 | a8 Gemelos de pie 12-15 | b4 Prensa 12-15 | c8 Aperturas peck deck 12-15 |
 | a4 Press militar mancuernas 10-12 | b5.polea Laterales en polea 12-15 | c4 Curl femoral acostado 12-15 |
-| a5.overpolea Tríceps sobre la cabeza 12-15 | b6 Curl martillo 10-12 | c5 Face pull 15-20 |
-| a6.laterales Laterales en polea 12-15 | b8 Tríceps en polea 12-15 (historial de `a5`) | c6.scott Curl Scott 10-12 |
+| a5 Tríceps en polea (brazo abajo) 12-15 | b6 Curl martillo 10-12 | c5 Face pull 15-20 |
+| a6.laterales Laterales en polea 12-15 | b8.overpolea Tríceps sobre la cabeza 12-15 | c6.scott Curl Scott 10-12 |
 | a7 Plancha 45 s | b7 Elevación de piernas 10-15 | c7 Rueda abdominal 10-15 |
 
 **Decisiones ya tomadas (no reabrir sin que él lo pida):**

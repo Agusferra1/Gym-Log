@@ -14,7 +14,7 @@ const PLAN=[
    {id:"a3",def:"a3.legext",n:"Sentadilla goblet",s:3,lo:10,hi:12,eq:"db",v:"sentadilla goblet tecnica"},
    {id:"a8",nuevo:1,n:"Gemelos de pie",s:3,lo:12,hi:15,eq:"stack",v:"elevacion de gemelos de pie maquina tecnica"},
    {id:"a4",n:"Press militar mancuernas",s:3,lo:10,hi:12,eq:"db",v:"press militar con mancuernas sentado"},
-   {id:"a5",def:"a5.overpolea",n:"Extensión tríceps en polea",s:3,lo:12,hi:15,eq:"stack",v:"extension triceps polea cuerda"},
+   {id:"a5",n:"Extensión tríceps en polea",s:3,lo:12,hi:15,eq:"stack",v:"extension triceps polea cuerda"},
    {id:"a6",def:"a6.laterales",n:"Curl bíceps con barra",s:3,lo:10,hi:12,eq:"side",v:"curl de biceps con barra"},
    {id:"a7",n:"Plancha frontal",s:3,lo:45,hi:45,eq:"bw",t:1,v:"plancha frontal abdomen tecnica"}
   ]},
@@ -26,7 +26,7 @@ const PLAN=[
    {id:"b4",n:"Prensa de piernas",s:3,lo:12,hi:15,eq:"side",v:"prensa de piernas 45 grados"},
    {id:"b5",def:"b5.polea",n:"Elevaciones laterales",s:3,lo:12,hi:15,eq:"db",v:"elevaciones laterales con mancuernas"},
    {id:"b6",n:"Curl martillo",s:3,lo:10,hi:12,eq:"db",v:"curl martillo con mancuernas"},
-   {id:"b8",nuevo:1,h:"a5",n:"Extensión tríceps en polea",s:3,lo:12,hi:15,eq:"stack",v:"extension triceps polea cuerda"},
+   {id:"b8",nuevo:1,def:"b8.overpolea",h:"a5",n:"Extensión tríceps en polea",s:3,lo:12,hi:15,eq:"stack",v:"extension triceps polea cuerda"},
    {id:"b7",n:"Elevación de piernas colgado",s:3,lo:10,hi:15,eq:"bw",v:"elevacion de piernas colgado"}
   ]},
  {k:"3",name:"DÍA 3",tit:"Sentadilla",sub:"Full body",
@@ -103,7 +103,8 @@ alt("b4","bulgara","Sentadilla búlgara","db","sentadilla bulgara con mancuernas
 alt("b5","polea","Elevaciones laterales en polea","stack","elevaciones laterales en polea tecnica");
 alt("b5","maquina","Elevaciones laterales en máquina","stack","elevaciones laterales en maquina tecnica");
 alt("b6","cuerda","Curl martillo en polea con cuerda","stack","curl martillo en polea con cuerda");
-alt("b8","overpolea","Tríceps sobre la cabeza en polea","stack","extension de triceps sobre la cabeza en polea con cuerda tecnica",{h:"a5.overpolea"});
+alt("b8","overpolea","Tríceps sobre la cabeza en polea","stack","extension de triceps sobre la cabeza en polea con cuerda tecnica",
+  {h:"a5.overpolea",hint:"De espaldas a la polea, codos quietos. Vas a usar menos peso que con el brazo abajo: es normal"});
 alt("b8","otrapolea","Extensión tríceps en otra polea","stack","extension triceps polea cuerda",
   {h:"a5.otrapolea",hint:"Cada polea marca distinto: esta tiene su propio historial"});
 alt("b8","frances","Press francés","side","press frances con barra z tecnica",{h:"a5.frances"});

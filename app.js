@@ -297,7 +297,7 @@ function hojaCambio(){
     f+=`<div class="opt ${cur?"sel":""}">
       <div class="oinfo">
         <div class="on">${esc(it.n)}</div>
-        <div class="om">${vid===base(ex)?`<span class="orig">DE TU RUTINA</span> · `:vid===ex.id?"EL DE ANTES · ":it.propio?"PROPIO · ":""}${S.fijos[ex.id]===vid?`<span class="orig">📌 FIJO</span> · `:""}${it.t?"SEGUNDOS":eq.lbl} · ${ultimoTxt(ex,vid)}</div>
+        <div class="om">${vid===base(ex)?`<span class="orig">DE TU RUTINA</span> · `:vid===ex.id&&!ex.nuevo?"EL DE ANTES · ":it.propio?"PROPIO · ":""}${S.fijos[ex.id]===vid?`<span class="orig">📌 FIJO</span> · `:""}${it.t?"SEGUNDOS":eq.lbl} · ${ultimoTxt(ex,vid)}</div>
       </div>
       <div class="obtns">
         <a class="mini" target="_blank" rel="noopener"
