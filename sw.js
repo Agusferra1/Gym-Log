@@ -1,4 +1,4 @@
-const CACHE = "gymlog-v6";
+const CACHE = "gymlog-v8";
 const ASSETS = [
   "./",
   "./index.html",

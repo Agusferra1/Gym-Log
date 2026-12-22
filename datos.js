@@ -21,6 +21,27 @@ const CORRECCIONES=[
  {ses:"c5d1",ex:"a3",variante:"a3.legext",nota:/leg\s*exten/i}
 ];
 
+/* Segunda tanda (dic 2026), confirmada por Agus: los laterales con 13,5 kg o más eran en polea (desde el
+   ciclo 4) y los fondos de los ciclos 1 a 6 eran en banco. Solo cambia el nombre de lo que se hizo, no pesos ni reps.
+   Se reconoce su historial por la nota del ciclo 4, así no toca los datos de otra persona. */
+const CORRECCIONES_2=[
+ {ex:"b5",dia:2,desde:4,hasta:13,variante:"b5.polea"},
+ {ex:"c3",dia:3,desde:1,hasta:6,variante:"c3.banco"}
+];
+function corregir(st){
+  const s4=st.sesiones.c4d1;
+  if(!s4||!/low\s*row/i.test(s4.nota||"")) return st;
+  CORRECCIONES_2.forEach(c=>{
+    for(let i=c.desde;i<=c.hasta;i++){
+      const s=st.sesiones["c"+i+"d"+c.dia], e=s&&s.done&&s.ex[c.ex];
+      if(e&&e.variante===c.ex) e.variante=c.variante;
+    }
+  });
+  return st;
+}
+/* variante de la rutina actual (definida en rutina.js) */
+const baseDe=id=>((typeof BASE!=="undefined"?BASE:require("./rutina.js").BASE)[id])||id;
+
 function nuevoEstado(){return {v:5,ciclo:1,sesiones:{},misEjercicios:{},fijos:{},medidas:[],objetivos:{}};}
 function nuevaSesion(){return {done:false,fecha:null,nota:"",ex:{}};}
 
@@ -35,7 +56,7 @@ function sesionVacia(s,fijos){
   if(!s) return true;
   if(s.done||s.fecha||tieneNota(s.nota)) return false;
   return !Object.entries(s.ex||{}).some(([id,e])=>
-    (e.variante&&e.variante!==(fijos[id]||id))||(e.series||[]).some(serieConDatos));
+    (e.variante&&e.variante!==fijos[id]&&e.variante!==baseDe(id))||(e.series||[]).some(serieConDatos));
 }
 
 /* Copia sin las sesiones vacías (las que crea la app al navegar ciclos) */
@@ -63,7 +84,7 @@ function normalizarV5(p){
   if(!st.fijos||typeof st.fijos!=="object") st.fijos={};
   if(!Array.isArray(st.medidas)) st.medidas=[];
   if(!st.objetivos||typeof st.objetivos!=="object") st.objetivos={};
-  return st;
+  return corregir(st);
 }
 
 /* v3/v4 → v5. Copia cada serie tal cual (no convierte ni redondea nada). */
@@ -99,7 +120,7 @@ function migrarV4(p){
     if(s&&s.ex[c.ex]&&c.nota.test(s.nota||"")) s.ex[c.ex].variante=c.variante;
   });
 
-  return compactar(st);
+  return compactar(corregir(st));
 }
 
 /* Huella de todo lo que importa, para comprobar que la migración no perdió nada */

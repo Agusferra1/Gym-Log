@@ -38,15 +38,21 @@ function save(){
 function sess(c,d){const k=sk(c,d); if(!S.sesiones[k])S.sesiones[k]=nuevaSesion(); return S.sesiones[k];}
 function entry(c,d,ex){
   const s=sess(c,d);
-  /* desde el ciclo actual en adelante arranca con la alternativa fija, si hay; los ciclos viejos, con el original */
-  if(!s.ex[ex.id]) s.ex[ex.id]={variante:(c>=S.ciclo&&S.fijos[ex.id])||ex.id,series:blank(ex.s)};
+  /* desde el ciclo actual en adelante arranca con la alternativa fija, si hay; si no, con el de la rutina */
+  if(!s.ex[ex.id]) s.ex[ex.id]={variante:(c>=S.ciclo&&S.fijos[ex.id])||base(ex),series:blank(ex.s)};
   const e=s.ex[ex.id];
   /* si faltan series se agregan; nunca se borran las que ya hay */
   while(e.series.length<ex.s) e.series.push({w:"",r:"",d:false});
   return e;
 }
+const base=ex=>BASE[ex.id]||ex.id;
+/* Ejercicios de una sesión: los que se sumaron después no aparecen en sesiones ya cerradas sin ellos */
+function exDe(c,d){
+  const s=S.sesiones[sk(c,d)];
+  return PLAN[d].ex.filter(ex=>!(ex.nuevo&&s&&s.done&&!s.ex[ex.id]));
+}
 const sets=(c,d,ex)=>entry(c,d,ex).series;
-const varDe=(c,d,ex)=>{const s=S.sesiones[sk(c,d)];return (s&&s.ex[ex.id]&&s.ex[ex.id].variante)||ex.id;};
+const varDe=(c,d,ex)=>{const s=S.sesiones[sk(c,d)];return (s&&s.ex[ex.id]&&s.ex[ex.id].variante)||base(ex);};
 
 /* Datos del ejercicio según la variante hecha (nombre, tipo de peso, técnica) */
 function info(ex,vid){
@@ -56,17 +62,27 @@ function info(ex,vid){
   return Object.assign({},ex,{n:a.n,eq:a.eq||ex.eq,v:a.v||a.n,t:a.t?1:0,
     lo:a.lo||ex.lo,hi:a.hi||ex.hi,hint:a.hint,inv:a.inv?1:0,propio:!ALT[vid]});
 }
-/* Original + alternativas de la rutina + las que agregó el usuario */
+/* El de la rutina + el original anterior + alternativas + las que agregó el usuario */
 function opciones(ex){
-  return [ex.id,
-    ...Object.keys(ALT).filter(k=>ALT[k].of===ex.id),
-    ...Object.keys(S.misEjercicios).filter(k=>S.misEjercicios[k].of===ex.id)];
+  const act=varDe(S.ciclo,dia,ex);
+  return [...new Set([base(ex),ex.id,
+    ...Object.keys(ALT).filter(k=>ALT[k].of===ex.id&&(!ALT[k].viejo||k===act)),
+    ...Object.keys(S.misEjercicios).filter(k=>S.misEjercicios[k].of===ex.id)])];
 }
-/* Última vez que se hizo esta variante, antes del ciclo actual (mismo día de la rutina) */
+/* Con qué historial se compara: el mismo ejercicio en dos días distintos comparte historial (campo h) */
+function claveHist(ex,vid){return (vid===ex.id?ex.h:(ALT[vid]||{}).h)||vid;}
+/* Veces que se hizo ese ejercicio en una sesión, en cualquier lugar del día */
+function hechas(c,d,clave){
+  const s=S.sesiones[sk(c,d)]; if(!s) return [];
+  return PLAN[d].ex.map(x=>[x,s.ex[x.id]]).filter(([x,e])=>e&&claveHist(x,e.variante||x.id)===clave).map(([,e])=>e);
+}
+/* Última vez que se hizo esta variante, antes de la sesión que se está viendo */
 function previo(ex,vid){
-  for(let c=S.ciclo-1;c>=1;c--){
-    const s=S.sesiones[sk(c,dia)], e=s&&s.ex[ex.id];
-    if(e&&(e.variante||ex.id)===vid&&e.series.some(x=>x.r!==""&&x.r!=null)) return {c,e};
+  const clave=claveHist(ex,vid);
+  for(let c=S.ciclo;c>=1;c--) for(let d=PLAN.length-1;d>=0;d--){
+    if(c===S.ciclo&&d>=dia) continue;
+    const e=hechas(c,d,clave).find(e=>e.series.some(x=>x.r!==""&&x.r!=null));
+    if(e) return {c,d,e};
   }
   return null;
 }
@@ -86,15 +102,15 @@ function sessionVolume(c,d){
   return Math.round(v);
 }
 function cycleVolume(c){return [0,1,2].reduce((a,d)=>a+sessionVolume(c,d),0);}
-function exTopWeight(c,d,ex,vid){
-  const s=S.sesiones[sk(c,d)]; if(!s||!s.ex[ex.id]) return 0;
-  if((s.ex[ex.id].variante||ex.id)!==vid) return 0;   /* otra variante: no se compara */
-  return s.ex[ex.id].series.reduce((m,x)=>Math.max(m,parseFloat(x.w)||0),0);
+function exTopWeight(c,ex,vid){
+  const clave=claveHist(ex,vid); let m=0;             /* otra variante: no se compara */
+  PLAN.forEach((_,d)=>hechas(c,d,clave).forEach(e=>e.series.forEach(x=>{m=Math.max(m,parseFloat(x.w)||0);})));
+  return m;
 }
 function exHistory(ex){
   /* últimos 6 ciclos hasta el actual, de la variante que se está haciendo */
   const vid=varDe(S.ciclo,dia,ex), from=Math.max(1,S.ciclo-5), out=[];
-  for(let c=from;c<=S.ciclo;c++) out.push({c, w:exTopWeight(c,dia,ex,vid)});
+  for(let c=from;c<=S.ciclo;c++) out.push({c, w:exTopWeight(c,ex,vid)});
   return out;
 }
 
@@ -105,7 +121,7 @@ function suggest(ex,si){
   const p=pv.e.series[si];
   if(!p||p.r===""||p.r==null) return null;
   const w=parseFloat(p.w)||0, r=parseInt(p.r)||0;
-  const it=info(ex,vid), de=pv.c;
+  const it=info(ex,vid), de="ciclo "+pv.c+(pv.d!==dia?" · día "+PLAN[pv.d].k:"");
   if(it.t){
     if(r>=it.hi) return {t:"up",w:0,de,txt:"Llegaste a "+r+" s — mantenelo con buena forma"};
     return {t:"dn",w:0,de,txt:"Buscá llegar a "+it.hi+" s"};
@@ -230,8 +246,8 @@ function abrirCambio(id){
 }
 /* Deja (o saca) una alternativa fija para las próximas sesiones */
 function aplicarFijo(ex,vid){
-  if(vid===ex.id) delete S.fijos[ex.id]; else S.fijos[ex.id]=vid;
-  const def=S.fijos[ex.id]||ex.id;
+  if(vid===base(ex)) delete S.fijos[ex.id]; else S.fijos[ex.id]=vid;
+  const def=S.fijos[ex.id]||base(ex);
   /* sesiones futuras que ya estaban abiertas pero sin series: se acomodan */
   Object.entries(S.sesiones).forEach(([k,s])=>{
     const m=k.match(/^c(\d+)d/), e=s.ex[ex.id];
@@ -247,8 +263,8 @@ function elegirVariante(vid){
   if(fijar) aplicarFijo(ex,vid);
   save();
   sheet=null; openEx=ex.id; render();
-  toast(fijar&&vid!==ex.id?"Queda fijo hasta que lo cambies":fijar&&eraFijo?"Volviste al original, para siempre":
-    vid===ex.id?"Volviste al original por hoy":"Ejercicio cambiado por hoy");
+  toast(fijar&&vid!==base(ex)?"Queda fijo hasta que lo cambies":fijar&&eraFijo?"Volviste al de tu rutina, para siempre":
+    vid===base(ex)?"Volviste al de tu rutina por hoy":"Ejercicio cambiado por hoy");
 }
 function agregarPropio(){
   const inp=document.getElementById("nuevonombre"), n=inp?inp.value.trim():"";
@@ -269,19 +285,19 @@ function hojaCambio(){
   const ex=exOf(swapEx); if(!ex) return "";
   const actual=varDe(S.ciclo,dia,ex);
   let f=`<div class="backdrop" onclick="if(event.target===this)closeSheet()"><div class="sheet">
-    <h2 class="grad-txt">CAMBIAR · ${esc(ex.n.toUpperCase())}</h2>
+    <h2 class="grad-txt">CAMBIAR · ${esc(info(ex,base(ex)).n.toUpperCase())}</h2>
     <p>Mismo músculo, otra máquina u otro elemento. Cada opción tiene su propio historial y su sugerencia de peso.</p>
     <button class="fijar ${fijar?"on":""}" onclick="fijar=!fijar;this.classList.toggle('on',fijar);this.querySelector('.fchk').textContent=fijar?'✓':''">
       <span class="fchk">${fijar?"✓":""}</span>
       <span><b>Dejar fijo para las próximas sesiones</b><br>
-      <span class="fsub">${S.fijos[ex.id]?"Ahora está fijo: "+esc(info(ex,S.fijos[ex.id]).n)+". Elegí el original con esto tildado para sacarlo.":"Sin tildar, el cambio es solo por hoy."}</span></span>
+      <span class="fsub">${S.fijos[ex.id]?"Ahora está fijo: "+esc(info(ex,S.fijos[ex.id]).n)+". Elegí el de tu rutina con esto tildado para sacarlo.":"Sin tildar, el cambio es solo por hoy."}</span></span>
     </button>`;
   opciones(ex).forEach(vid=>{
     const it=info(ex,vid), cur=vid===actual, eq=EQ[it.eq]||EQ.stack;
     f+=`<div class="opt ${cur?"sel":""}">
       <div class="oinfo">
         <div class="on">${esc(it.n)}</div>
-        <div class="om">${vid===ex.id?`<span class="orig">ORIGINAL</span> · `:it.propio?"PROPIO · ":""}${S.fijos[ex.id]===vid?`<span class="orig">📌 FIJO</span> · `:""}${it.t?"SEGUNDOS":eq.lbl} · ${ultimoTxt(ex,vid)}</div>
+        <div class="om">${vid===base(ex)?`<span class="orig">DE TU RUTINA</span> · `:vid===ex.id&&!ex.nuevo?"EL DE ANTES · ":it.propio?"PROPIO · ":""}${S.fijos[ex.id]===vid?`<span class="orig">📌 FIJO</span> · `:""}${it.t?"SEGUNDOS":eq.lbl} · ${ultimoTxt(ex,vid)}</div>
       </div>
       <div class="obtns">
         <a class="mini" target="_blank" rel="noopener"
@@ -307,6 +323,15 @@ function cambiarCiclo(d){
   S.ciclo+=d; openEx=null; save(); render();
 }
 
+/* ── copia de seguridad: recordatorio cada 14 días ── */
+const KEY_BACKUP="gymlog.ultima-copia";
+function anotarCopia(){try{localStorage.setItem(KEY_BACKUP,String(Date.now()));}catch(e){}}
+function faltaCopia(){
+  if(bloqueado||Object.values(S.sesiones).filter(s=>s.done).length<3) return false;
+  let t=0; try{t=+localStorage.getItem(KEY_BACKUP)||0;}catch(e){}
+  return Date.now()-t>14*864e5;
+}
+
 /* ── exportar / restaurar ── */
 const nombreArchivo=()=>"gymlog-"+hoy()+".txt";   /* .txt: Android solo deja compartir ciertos tipos */
 function descargarArchivo(){
@@ -315,19 +340,19 @@ function descargarArchivo(){
     const a=document.createElement("a"); a.href=url; a.download=nombreArchivo();
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),4000);
-    toast("Archivo guardado en Descargas");
+    anotarCopia(); render(); toast("Archivo guardado en Descargas");
   }catch(e){toast("No se pudo descargar",1);}
 }
 function compartirArchivo(){
   const f=new File([texto(S)],nombreArchivo(),{type:"text/plain"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){
-    navigator.share({files:[f],title:"Gym Log · mis datos"}).catch(()=>{});
+    navigator.share({files:[f],title:"Gym Log · mis datos"}).then(()=>{anotarCopia();render();}).catch(()=>{});
   }else{descargarArchivo();}
 }
 function exportData(){
   const txt=texto(S);
   navigator.clipboard.writeText(txt)
-    .then(()=>toast("Copiado — pegalo en una nota"))
+    .then(()=>{anotarCopia();toast("Copiado — pegalo en una nota");})
     .catch(()=>{const t=document.getElementById("expbox"); if(t){t.value=txt;t.select();toast("Copialo a mano");}});
 }
 function restaurar(txt){
@@ -380,7 +405,7 @@ function ring(pct){
 function render(){
   const day=PLAN[dia], s=sess(S.ciclo,dia);
   let total=0,filled=0;
-  day.ex.forEach(ex=>{const a=sets(S.ciclo,dia,ex);total+=a.length;a.forEach(x=>{if(x.d)filled++;});});
+  exDe(S.ciclo,dia).forEach(ex=>{const a=sets(S.ciclo,dia,ex);total+=a.length;a.forEach(x=>{if(x.d)filled++;});});
   const pct=total?Math.round(filled/total*100):0;
 
   const volNow=sessionVolume(S.ciclo,dia);
@@ -427,8 +452,8 @@ function render(){
   /* day head + ring */
   h+=`<div class="dayhead">
     <div class="dayinfo">
-      <h1>${day.name}</h1>
-      <p>${esc(day.sub)}${s.fecha?" · "+fechaCorta(s.fecha):""}</p>
+      <h1>${esc(day.tit)}</h1>
+      <p>DÍA ${day.k} · ${esc(day.sub)}${s.fecha?" · "+fechaCorta(s.fecha):""}</p>
       ${s.done?`<span class="chip">✓ SESIÓN CERRADA</span>`:
         S.ciclo>1?`<span class="chip">SUGERENCIAS ACTIVAS</span>`:
         `<span class="chip grey">PRIMER CICLO · FIJANDO TU BASE</span>`}
@@ -457,7 +482,7 @@ function render(){
 
   /* ejercicios */
   h+=`<div class="list">`;
-  day.ex.forEach(ex=>{
+  exDe(S.ciclo,dia).forEach(ex=>{
     const a=sets(S.ciclo,dia,ex);
     const vid=varDe(S.ciclo,dia,ex), it=info(ex,vid);
     const nd=a.filter(x=>x.d).length;
@@ -471,7 +496,7 @@ function render(){
       <button class="chead" onclick="openEx=${isOpen?"null":"'"+ex.id+"'"};render()">
         <div style="flex:1;min-width:0">
           <div class="cname">${esc(it.n)}</div>
-          ${vid!==ex.id?`<div class="swapnote">${S.fijos[ex.id]===vid?"📌 fijo":"⇄ hoy"} · en lugar de ${esc(ex.n)}</div>`:""}
+          ${vid!==base(ex)&&vid!==ex.id?`<div class="swapnote">${S.fijos[ex.id]===vid?"📌 fijo":"⇄ hoy"} · en lugar de ${esc((ALT[vid]||{}).viejo?ex.n:info(ex,base(ex)).n)}</div>`:""}
           <div class="cmeta">${range} · ${it.t?"PESO CORPORAL":eq.lbl}</div>
         </div>
         <div class="cright">
@@ -487,8 +512,8 @@ function render(){
 
       const s0=suggest(ex,0);
       h+=s0
-        ?`<div class="sugbox ${s0.t}">${s0.t==="up"?"↑":s0.t==="dn"?"↺":"="} ${esc(s0.txt)}${s0.de!==S.ciclo-1?` <span class="sugde">· según ciclo ${s0.de}</span>`:""}</div>`
-        :`<div class="sugbox none">${vid!==ex.id?"Primera vez con este ejercicio":"Sin datos anteriores"} — anotá tu referencia</div>`;
+        ?`<div class="sugbox ${s0.t}">${s0.t==="up"?"↑":s0.t==="dn"?"↺":"="} ${esc(s0.txt)}${s0.de!=="ciclo "+(S.ciclo-1)?` <span class="sugde">· según ${s0.de}</span>`:""}</div>`
+        :`<div class="sugbox none">${S.ciclo>1?"Primera vez con este ejercicio":"Sin datos anteriores"} — anotá tu referencia</div>`;
 
       /* historial */
       if(!it.t){
@@ -546,7 +571,7 @@ function render(){
       });
 
       h+=`<div class="rowtools">`;
-      h+=`<button class="tool swap" onclick="abrirCambio('${ex.id}')">⇄ ${vid!==ex.id?"cambiar / volver al original":"cambiar ejercicio"}</button>`;
+      h+=`<button class="tool swap" onclick="abrirCambio('${ex.id}')">⇄ ${vid!==base(ex)?"cambiar / volver al de tu rutina":"cambiar ejercicio"}</button>`;
       if(!it.t&&it.eq!=="bw") h+=`<button class="tool" onclick="copyDown('${ex.id}')">copiar peso a todas</button>`;
       h+=`<a class="tool link" target="_blank" rel="noopener"
         href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}">▶ ver técnica</a>`;
@@ -555,6 +580,9 @@ function render(){
     h+=`</div>`;
   });
   h+=`</div>`;
+
+  if(faltaCopia()) h+=`<div style="padding:4px 12px 0">
+    <button class="sbtn" style="margin:0" onclick="compartirArchivo()">💾 HACÉ UNA COPIA DE TUS DATOS</button></div>`;
 
   const nt=s.nota;
   h+=`<div style="padding:4px 12px 14px">
@@ -650,6 +678,8 @@ function render(){
 
 /* ═══════════ INIT ═══════════ */
 load(); render();
+/* le pide al navegador que no borre los datos si el celu se queda sin espacio */
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
